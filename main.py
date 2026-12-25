@@ -55,3 +55,30 @@ def read_item(item_id: int, session: SessionDep):
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
     return item
+class ItemUpdate(SQLModel):
+    name: str | None = None
+    price: float | None = None
+    in_stock: bool | None = None
+
+# 7. PUT route: Update an existing item in database.db
+@app.put("/items/{item_id}", response_model=Item)
+def update_item(item_id: int, item: ItemUpdate, session: SessionDep):
+    db_item = session.get(Item, item_id)
+    if not db_item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    item_data = item.model_dump(exclude_unset=True)
+    db_item.sqlmodel_update(item_data)
+    session.add(db_item)
+    session.commit()
+    session.refresh(db_item)
+    return db_item
+
+# 8. DELETE route: Remove an item from database.db
+@app.delete("/items/{item_id}")
+def delete_item(item_id: int, session: SessionDep):
+    item = session.get(Item, item_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    session.delete(item)
+    session.commit()
+    return {"ok": True}
